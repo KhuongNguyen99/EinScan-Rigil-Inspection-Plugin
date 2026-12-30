@@ -11,6 +11,8 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import intake
 
 
 def read(path):
@@ -53,7 +55,7 @@ def inventory(root):
             raise ValueError("No complete native scan projects. Finish the EXScan transfer first.")
         return {}
     projects = discover(projects_dir)
-    models = model_dir(inputs)
+    models = model_dir(inputs) if any((inputs / name).is_dir() for name in ("3d-models", "3D-models")) else inputs / "3d-models"
     drawings = inputs / "drawings"
     cache = out / "cache"
     registry = cache / "ids.json"
@@ -122,6 +124,13 @@ def inventory(root):
 
 
 def select(items, args):
+    if getattr(args, "group", None):
+        requested = set(intake.names(args.group))
+        items = {sid: row for sid, row in items.items() if row["project"].split("/")[0] in requested}
+        if {row["project"].split("/")[0] for row in items.values()} != requested:
+            raise ValueError("Some exact group names are missing from the local inventory.")
+        if args.action == "run" and any(row["state"] not in ("saved", "new") for row in items.values()):
+            raise ValueError("Resolve incomplete, changed or blocked projects before inspecting the selected groups.")
     if args.scans:
         unknown = set(args.scans) - items.keys()
         if unknown:
@@ -157,13 +166,17 @@ def summary(out, sid):
 
 
 def execute(root, args):
+    if args.action == "prepare":
+        return intake.prepare(root, args.group)
+    if args.action == "extract":
+        return intake.extract(root, args.source, args.group, args.count)
     items = inventory(root)
     ids = select(items, args)
     out = root / "outputs"
     counts = dict(Counter(r["state"] for r in items.values()))
     print(json.dumps({"inventory": counts, "selected": len(ids)}), flush=True)
     if not items:
-        print("No transferred projects. Add closed EXScan projects, DXF drawings and STEP models to inputs.")
+        print("No local projects. Start with prepare, the scanner group names and DXF or PDF drawings.")
         return 0 if args.action in ("status", "run") and not args.all else 1
     if args.action == "status":
         for sid in ids:
@@ -181,12 +194,26 @@ def execute(root, args):
         subprocess.run(command, cwd=root, check=True)
 
     if args.action in ("run", "retry"):
+        refs, rejected = intake.drawings(root)
+        if not refs:
+            raise ValueError("Provide a readable DXF or PDF drawing. CAD is optional.")
+        if rejected:
+            print(json.dumps({"unreadable_drawings": rejected}))
+        model_path = root / "inputs/3d-models"
+        if not model_path.exists() and not (root / "inputs/3D-models").exists():
+            model_path.mkdir()
         from pipeline.reference_paths import model_dir
-        if not any((root / "inputs/drawings").glob("*.dxf")) or not any(model_dir(root / "inputs").glob("*.step")):
-            raise ValueError("Provide the DXF and STEP references before running dimensional checks.")
+        models = {re.sub(r"\s*\(\d+\)$", "", f.stem).casefold()
+                  for f in model_dir(root / "inputs").glob("*.step") if f.is_file() and f.stat().st_size}
+        guided = getattr(args, "drawing_only", False) or not any(
+            f.suffix.lower() == ".dxf" and f.stem.casefold() in models for f in refs)
+        if guided and args.action == "retry":
+            raise ValueError("Retry needs the original inspection references. Use run --drawing-only for a separate review.")
+        if guided and args.require_ai:
+            raise ValueError("Required engine API review is unavailable in drawing-only mode. No job started.")
         # The engine also regenerates the combined publication from other saved records.
         unsafe = [s for s in attention if s not in ids and (out / "measurements" / (s + ".json")).exists()]
-        if unsafe:
+        if unsafe and not guided:
             raise ValueError("Combined report would include stale or incomplete scans: " + ", ".join(unsafe))
         if args.action == "run":
             for sid in ids:
@@ -203,6 +230,11 @@ def execute(root, args):
             raise ValueError("Scan inventory changed during preflight. Check status again.")
         if any(items[s]["state"] == "new" and (out / "measurements" / (s + ".json")).exists() for s in ids):
             raise ValueError("Another inspection wrote measurements. Check status again.")
+        if guided:
+            import drawing_review
+            invoke("reconstruct", "--no-ai")
+            drawing_review.prepare(out, refs, {s: items[s]["uuid"] for s in ids})
+            return 0
         invoke(args.action, "--require-ai" if args.require_ai else "--no-ai")
     if args.action != "summary":
         invoke("validate", "--no-ai")
@@ -223,7 +255,11 @@ def execute(root, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=["status", "run", "validate", "summary", "retry"])
+    parser.add_argument("action", choices=["prepare", "extract", "status", "run", "validate", "summary", "retry"])
+    parser.add_argument("--group", action="append", default=[], help="One exact device group name. Repeat for multiple groups.")
+    parser.add_argument("--count", action="append", default=[], type=int, help="Project count observed in EXScan, once per group in order")
+    parser.add_argument("--source", type=Path, help="Parent of the finished full-group exports from EXScan")
+    parser.add_argument("--drawing-only", action="store_true", help="Prepare observed data and drawings for guided measurement")
     parser.add_argument("--project", type=Path, help="Trusted pipeline folder containing run.py")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--new", action="store_true", help="Unprocessed projects only (default for run)")
@@ -231,6 +267,16 @@ def main():
     selection.add_argument("--all", action="store_true", help="Include existing projects")
     parser.add_argument("--require-ai", action="store_true", help="Use billable OpenAI review of selected evidence")
     args = parser.parse_args()
+    if args.action in ("prepare", "extract") and (args.new or args.all or args.scans):
+        parser.error("Supply exact group names for intake, never a scan selector.")
+    if args.action == "extract" and not args.source:
+        parser.error("Use --source with the parent of the complete EXScan transfers.")
+    if args.action != "extract" and (args.source or args.count):
+        parser.error("--source and --count apply only to extract")
+    if args.group and (args.scans or args.all):
+        parser.error("--group cannot be combined with --all or --scans")
+    if args.drawing_only and args.action != "run":
+        parser.error("--drawing-only applies only to run")
     if args.scans and any(not re.fullmatch(r"S[0-9]{3,}", sid) for sid in args.scans):
         parser.error("Expected a scan ID such as S900")
     if args.new and args.action not in ("status", "run"):

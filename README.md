@@ -29,9 +29,9 @@ Open the inspection project and use `/einscan-rigil:rigil-inspection`. To try th
 
 ## Inspect a batch
 
-1. Finish the transfer in EXScan Rigil and close the native projects. Keep each complete project under `inputs/projects/`. The plugin does not control the scanner.
-2. Place the matching revision of each DXF in `inputs/drawings/` and STEP model in `inputs/3D-models/`.
-3. Ask **“Check for new Rigil scans, process them offline and validate the dimensional reports.”** To inspect one scan, supply the ID from the inventory.
+1. Ask the agent to prepare a check. Provide exact scanner group names and matching drawings in `inputs/drawings/` (DXF preferred, PDF accepted). CAD is optional. Connect the Rigil via USB-C, select wired mode and verify the live catalog.
+2. Once ready, the agent retrieves each full native group, checks the project counts and verifies copies by SHA-256. The runner uses `prepare --group "Example"`, then after transfer `extract --source "staging parent" --group "Example" --count 2`. Replace the sample count with the number on the scanner.
+3. Use `run --group "Example"` for new scans. Matching DXF and STEP enable the full pipeline. For PDF or absent CAD use `--drawing-only` for guided checks with observed points. These require feature review and remain pending.
 4. Review missing readings, holds, measurements outside drawing limits and dimensions with missing limits before disposition. File validation alone cannot establish part acceptance.
 
 The main skill calls the project environment automatically where available. With Python 3.11 or newer, you can also use the runner directly from this clone. Replace the project path with the trusted inspection directory.
@@ -52,9 +52,19 @@ python -B einscan-rigil/skills/rigil-inspection/scripts/rigil.py run --new --pro
 
 The example ID is fictional. Changed, incomplete and blocked projects appear separately. Correct the cause before publishing a combined report that would include stale data. Keep one inspection running at a time. Check the exit status and `outputs/logs/` on failure. The engine may have written files before validation failed.
 
+## Read or compare one native group
+
+Run the following from the clone with the Windows project environment, EXScan closed and one wired scanner. The trusted local driver folder must contain rigil_protocol.py, rigil_winusb_transport.py and their dependencies. The driver and private data stay outside the plugin.
+
+```sh
+python -B einscan-rigil/skills/rigil-inspection/scripts/usb_group.py --driver-dir "driver folder" --group "Example" --output "new staging folder"
+```
+
+Add `--reference "EXScan group folder"` to compare all paths, sizes and SHA-256 hashes. Exit 1 with comparison.json indicates differences. Without a completed report, check the error. If a directory response is unsupported, reference-assisted mode can request individual files by name and labels the result accordingly. Use `--compare-only "downloaded group"` with reference and a new output directory for offline comparisons.
+
 ## Reports and privacy
 
-Each successful batch generates `outputs/Inspection.html`, `outputs/reports/pdf/Inspection.pdf` and a separate PDF per scan in the same PDF folder. Combined exports include previously processed projects. Measurement records, review evidence and validation logs stay in the inspection project's `outputs/` directory.
+Each successfully validated full inspection batch generates `outputs/Inspection.html`, `outputs/reports/pdf/Inspection.pdf` and a separate PDF per scan in the same PDF folder. Combined exports include previously processed projects. Measurement records, review evidence and validation logs stay in the inspection project's `outputs/` directory.
 
 The runner passes `--no-ai` to the inspection pipeline by default. An offline batch can remain pending review. An explicitly requested `--require-ai` run or retry uses the project's configured, billable OpenAI review, including selected engineering evidence. The host assistant may also receive the command outputs it reads. Keep sensitive inputs, reports, configuration and credentials outside this repository.
 

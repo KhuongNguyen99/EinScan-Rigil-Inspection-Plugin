@@ -21,3 +21,8 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+usb-tests/
+comparison.json
+device-directory.bin
+projectgroup.conf

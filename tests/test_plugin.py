@@ -51,7 +51,7 @@ class Package(unittest.TestCase):
     def test_private_files_excluded(self):
         for file in PLUGIN.rglob("*"):
             if file.is_file() and "__pycache__" not in file.parts:
-                self.assertIn(file.name, {"plugin.json", "openai.yaml", "SKILL.md", "rigil.py"})
+                self.assertIn(file.name, {"plugin.json", "openai.yaml", "SKILL.md", "rigil.py", "usb_group.py", "drawing_review.py", "intake.py"})
 
 
 class Workflow(unittest.TestCase):
@@ -65,7 +65,10 @@ class Workflow(unittest.TestCase):
         models = self.root / "inputs/3d-models"
         for p in [models / "test.step", self.root / "inputs/drawings/test.dxf"]:
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.touch()
+            p.write_bytes(b"fixture")
+        drawing = patch.object(rigil.intake, "drawings", return_value=([p], []))
+        drawing.start()
+        self.addCleanup(drawing.stop)
         self.models = models
         fake = {"pipeline": SimpleNamespace(),
                 "pipeline.native": SimpleNamespace(discover=None, sha=None),
@@ -92,6 +95,39 @@ class Workflow(unittest.TestCase):
             rigil.select(rows, options("retry", scans=["S901"]))
         with self.assertRaises(ValueError):
             rigil.select(rows, options(all=True))
+
+    def test_scoped_group(self):
+        rows = {"S900": dict(state="new", project="A/one"), "S901": dict(state="new", project="B/one")}
+        self.assertEqual(rigil.select(rows, options(group=["A"])), ["S900"])
+        with self.assertRaises(ValueError):
+            rigil.select(rows, options(group=["C"]))
+
+    def test_recursive_usb_directory(self):
+        import usb_group as usb
+        import struct
+        root = "/demo"
+        body = struct.pack(">I", 2)
+        for path, size, kind in [("/demo/f", 4096, 0), ("/demo/f/data", 123, 1)]:
+            encoded = path.encode("utf-16-be")
+            body += struct.pack(">I", len(encoded)) + encoded + struct.pack(">QB", size, kind)
+        self.assertEqual(usb.list_group(None, None, root, usb.stat_reply(body, root)),
+                         {"f": None, "f/data": 123})
+        with self.assertRaises(ValueError):
+            usb.stat_reply(body[:-1], root)
+        with self.assertRaises(ValueError):
+            usb.relative(root, "/demo/../file")
+
+    def test_compare_files(self):
+        import usb_group as usb
+        a, b = self.root.resolve() / "a", self.root.resolve() / "b"
+        for folder in a, b:
+            folder.mkdir()
+            (folder / "data").write_bytes(b"abc")
+        self.assertTrue(usb.compare(a, b)["all_identical"])
+        (b / "data").write_bytes(b"abd")
+        (a / "lost").touch()
+        (b / "extra").touch()
+        self.assertEqual(usb.compare(a, b)["counts"], {"content mismatch": 1, "missing": 1, "extra": 1})
 
     def test_saved_noop(self):
         self.items[self.sid]["state"] = "saved"
