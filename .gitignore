@@ -1,0 +1,23 @@
+# Keep private inspection material out of this repository.
+inputs/
+outputs/
+*.proj
+*.dat
+*.step
+*.stp
+*.dxf
+*.ply
+*.bin
+*.stl
+*.pdf
+*.zip
+*.log
+*.env
+.env*
+config.yaml
+plans.json
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
