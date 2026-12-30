@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "einscan-rigil",
+  "version": "1.0.0",
+  "description": "Run the local EinScan Rigil inspection pipeline, review scan evidence, and validate dimensional reports.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "EinScan Rigil Inspection",
+        "shortDescription": "Check Rigil scan dimensions",
+        "longDescription": "Process transferred EXScan projects against local DXF and STEP references. Validate the HTML and PDF reports, review exceptions, and retry missing measurements.",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "Process new Rigil scans and validate the dimensional reports.",
+          "Which Rigil scans still need inspection?",
+          "Summarize missing and out-of-limit measurements from the saved Rigil reports."
+        ]
+      }
+    }
+  }
+}

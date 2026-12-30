@@ -1,0 +1,13 @@
+{
+  "name": "rigil-local",
+  "owner": {
+    "name": "EinScan Rigil Automate"
+  },
+  "plugins": [
+    {
+      "name": "einscan-rigil",
+      "source": "./einscan-rigil",
+      "description": "Run the local EinScan Rigil inspection pipeline, review scan evidence, and validate dimensional reports."
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "EinScan Rigil Inspection"
+  short_description: "Measure Rigil scans and validate dimensional reports"
+  default_prompt: "Use $rigil-inspection to process new Rigil scans and validate the dimensional reports."
