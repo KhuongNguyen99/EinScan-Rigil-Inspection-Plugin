@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Dimensional Check Report</title>
+<style>@@CSS@@</style>
+</head>
+<body data-template="rigil-industrial-v1">
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <defs>
+    <path id="i-download" d="M12 3v12m-6-6 6 6 6-6M4 14v6h16v-6"/>
+    <path id="i-table" d="M3 4h18v16H3zM3 10h18M3 15h18m-12-10v10"/>
+    <path id="i-cube" d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/>
+    <path id="i-fit" d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/>
+    <path id="i-close" d="m5 5 14 14M19 5 5 19"/>
+    <path id="i-next" d="m8 4 8 8-8 8"/>
+    <path id="i-prev" d="m16 4-8 8 8 8"/>
+    <path id="i-search" d="M16 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 7 7"/>
+  </defs>
+</svg>
+<header class="mast">
+  <div id="identity" hidden></div>
+  <div class="title"><h1>Dimensional Check Report</h1> <span id="reportRev"></span><div id="partTitle"></div></div>
+  <div class="meta" hidden>Inspector<b id="inspector"></b></div>
+  <div class="meta" hidden><span id="dateCaption">Date</span><b id="date"></b></div>
+  <a id="pdf" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg> PDF</a>
+</header>
+<nav class="modes" aria-label="Report sections">
+  <button id="overview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-table"/></svg> Summary</button>
+  <div id="components" aria-label="Components"></div>
+  <button id="dimensions" aria-pressed="true"><strong>✓</strong> Dimensions</button>
+  <button id="open3d" aria-pressed="false" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg> 3D scan</button>
+</nav>
+<main>
+  <section id="evidence" aria-label="Drawing and scan">
+    <div class="bar">
+      <div id="pageNav">
+        <button data-step="-1" aria-label="Previous component"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-prev"/></svg></button>
+        <select id="pagePick" aria-label="Component"></select>
+        <button data-step="1" aria-label="Next component"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-next"/></svg></button>
+      </div>
+      <a href="#measurements" class="mobile">↑ Measurements</a>
+      <div class="controls" id="zoom"></div>
+    </div>
+    <div id="views"></div>
+    <div id="tagLinks" aria-label="Dimension locations"></div>
+  </section>
+  <section id="measurements" aria-label="Measurements">
+    <div class="tools">
+      <div class="row"><h2>Measurements</h2>
+        <label><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><input id="query" type="search" aria-label="Search by tag or feature" placeholder="Tag or feature"></label>
+      </div>
+      <div id="filters" class="controls"></div>
+    </div>
+    <div class="strip"><div class="legend"></div><button id="inspectView"></button></div>
+    <div id="tablebox">
+      <table>
+        <colgroup><col class="tags"><col><col class="nominal"><col class="value"><col class="dev"></colgroup>
+        <thead><tr><th>Tag</th><th>Feature</th><th>Nominal ± tolerance</th><th>Value</th><th>Deviation from nominal</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" hidden>No matching dimensions <button id="reset">Clear filters</button></div>
+    </div>
+    <div id="selection" aria-live="polite"></div>
+    <div class="status"><span id="statusLine" role="status"></span><a href="#evidence" class="mobile" id="toEvidence"></a></div>
+  </section>
+  <section id="cloud" aria-label="3D scan" hidden>
+    <div class="bar"><div class="controls" id="poses"></div><div class="controls" id="orbitZoom"></div></div>
+    <canvas id="orbit" tabindex="0" aria-label="3D scan. Drag to rotate, shift-drag to pan. Use arrow keys to rotate or plus and minus to zoom."></canvas>
+  </section>
+</main>
+<dialog id="summaryDialog" aria-labelledby="summaryHeading">
+  <div class="cap"><h2 id="summaryHeading">Measurement summary</h2>
+    <button aria-label="Close summary" data-close><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="summary">
+    <div class="row"><div id="summaryUnits"></div><div class="legend"></div></div>
+    <div id="totals"></div>
+    <div class="grid">
+      <div><h3>Component index</h3><div id="partIndex"></div></div>
+      <div><h3>Callouts</h3><div id="focusList"></div></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="detail" aria-labelledby="detailTitle">
+  <div class="cap"><h2 id="detailTitle"></h2><div class="controls" id="detailZoom"></div>
+    <button aria-label="Close enlarged view" data-close><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div id="detailStage"></div>
+</dialog>
+<script>
+"use strict";
+const report = @@DATA@@;
+@@JS@@
+</script>
+</body>
+</html>

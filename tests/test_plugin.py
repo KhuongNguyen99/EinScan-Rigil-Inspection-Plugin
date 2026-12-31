@@ -62,7 +62,10 @@ class Package(unittest.TestCase):
     def test_private_files_excluded(self):
         for file in PLUGIN.rglob("*"):
             if file.is_file() and "__pycache__" not in file.parts:
-                self.assertIn(file.name, {"plugin.json", "openai.yaml", "SKILL.md", "rigil.py", "usb_group.py", "drawing_review.py", "intake.py", "report_template.py", "index.html", "app.js", "style.css"})
+                self.assertIn(file.name, {"plugin.json", "openai.yaml", "SKILL.md", "rigil.py", "usb_group.py", "drawing_review.py", "intake.py", "report_template.py", "index.html", "app.js", "style.css",
+                    "industrial_data.py", "industrial_pdf.py", "industrial_panels.py", "industrial_report.py",
+                    "industrial_example.py", "viewer.html", "viewer.js", "viewer.css", "rules.md",
+                    "reconstruct.py", "reconstruction.md"})
 
 
 class Workflow(unittest.TestCase):

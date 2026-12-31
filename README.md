@@ -32,7 +32,8 @@ Open the inspection project and use `/einscan-rigil:rigil-inspection`. To try th
 1. Ask the agent to prepare a check. Provide exact scanner group names and matching drawings in `inputs/drawings/` (DXF preferred, PDF accepted). CAD is optional. Connect the Rigil via USB-C, select wired mode and verify the live catalog.
 2. Once ready, the agent retrieves each full native group, checks the project counts and verifies copies by SHA-256. The runner uses `prepare --group "Example"`, then after transfer `extract --source "staging parent" --group "Example" --count 2`. Replace the sample count with the number on the scanner.
 3. Use `run --group "Example"` for new scans. Matching DXF and STEP enable the full pipeline. For PDF or absent CAD use `--drawing-only` for guided checks with observed points. These require feature review and remain pending.
-4. Review missing readings, holds, measurements outside drawing limits and dimensions with missing limits before disposition. File validation alone cannot establish part acceptance.
+4. Reconstruct as-built CAD and recover supported dimensions. Review missing readings, holds, measurements outside drawing limits and dimensions with missing limits before disposition. File validation alone cannot establish part acceptance.
+5. Follow the industrial master below to build the delivery PDF and HTML for the selected job.
 
 The main skill calls the project environment automatically where available. With Python 3.11 or newer, you can also use the runner directly from this clone. Replace the project path with the trusted inspection directory.
 
@@ -79,15 +80,23 @@ The runner passes `--no-ai` to the inspection pipeline by default. An offline ba
 
 The companion skills produce advisory decisions from supplied evidence. The engine retains control of numeric results, holds and tolerances. Revision-specific geometry and approved mappings remain in the local engine.
 
-## Reference PDF layout
+## As-built reconstruction in 1.4.0
 
-Use the [report workflow and input contract](einscan-rigil/skills/rigil-inspection/SKILL.md#deterministic-pdf-export) with the [template](einscan-rigil/skills/rigil-inspection/scripts/report_template.py). The format includes a landscape Letter cover, linked contents, an inspection summary, measurements with full-width yellow callouts and linked drawing and scan panels. The engine and standalone renderer use the same layout. The engine needs the matching PDF adapter for native geometry and export validation.
+The agent uses drawing features to interpret the measured cloud, fits independent CAD surfaces and derives additional dimensions from them. Original measurements stay in place. Missing faces, unstable fits and unresolved locations remain blank. No input CAD is required. Follow the [private plan and review procedure](einscan-rigil/skills/rigil-inspection/references/reconstruction.md) in the project environment with NumPy, SciPy and Open CASCADE (OCP). The runner exports a private STEP of supported surfaces and a per-location evidence record. Reconstructed surfaces never become independent design references.
 
-Use Python 3.11 and PyMuPDF 1.27.2.3. Windows uses the locally installed Segoe UI, Calibri and Arial families. Hosts missing those fonts use Helvetica. Identical output bytes require the same renderer, dependencies, fonts, inputs, order and images. A synthetic example is available as `example()` in [the report tests](tests/test_report.py). Keep all actual job JSON, logos, reference images and generated reports outside this repository.
+## Industrial reports
 
-## Standalone HTML reference
+Use the [report workflow](einscan-rigil/skills/rigil-inspection/SKILL.md#build-the-dimensional-check-report) and [template rules](einscan-rigil/skills/rigil-inspection/templates/industrial/rules.md) for both formats. The agent prepares the private job manifest from reviewed scan and drawing evidence. It includes source dimension order, values, drawing placements and projection landmarks. The report command produces the linked PDF and offline HTML together. It preserves the engine's own validation outputs.
 
-The [viewer templates](einscan-rigil/skills/rigil-inspection/templates) define the HTML structure, responsive theme and navigation. They work with the matching local viewer modules and portable exporter. Use the [workflow](einscan-rigil/skills/rigil-inspection/SKILL.md#deterministic-html-export) to render a complete report. The template folder alone contains no inspection data. The standalone file includes local evidence, CAD where available and the job PDFs. Keep it private.
+Run from the marketplace root with Python 3.11 and PyMuPDF 1.27.2.3. The example generator requires a new destination. Keep its generated files outside this repository.
+
+```sh
+python -B einscan-rigil/skills/rigil-inspection/scripts/industrial_example.py ../coupon-example
+python -B einscan-rigil/skills/rigil-inspection/scripts/rigil.py report --job ../coupon-example/job.json --output ../coupon-repeat
+python -B -m unittest discover -s tests -v
+```
+
+The single fictional example has one plate with five dimensions, two bore locations, one callout and one inaccessible thickness. Compare both export hashes. Use the same host, fonts, assets, software versions and inputs for byte-level tests. The Windows master uses Segoe UI, Calibri and Consolas. Built-in fallback fonts may change line lengths and output bytes on another system. Existing batch exporters remain available for compatibility.
 
 ## Verify the package
 

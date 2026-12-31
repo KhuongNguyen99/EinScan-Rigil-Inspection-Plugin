@@ -281,10 +281,10 @@ def execute(root, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=["prepare", "extract", "status", "run", "validate", "summary", "retry", "pdf", "html"])
+    parser.add_argument("action", choices=["prepare", "extract", "status", "run", "reconstruct", "validate", "summary", "retry", "pdf", "html", "report"])
     parser.add_argument("--group", action="append", default=[], help="One exact device group name. Repeat for multiple groups.")
     parser.add_argument("--count", action="append", default=[], type=int, help="Project count observed in EXScan, once per group in order")
-    parser.add_argument("--source", type=Path, help="Parent of the finished full-group exports from EXScan")
+    parser.add_argument("--source", type=Path, help="EXScan staging parent or observed drawing-review folder")
     parser.add_argument("--drawing-only", action="store_true", help="Prepare observed data and drawings for guided measurement")
     parser.add_argument("--project", type=Path, help="Trusted pipeline folder containing run.py")
     selection = parser.add_mutually_exclusive_group()
@@ -292,7 +292,31 @@ def main():
     selection.add_argument("--scans", nargs="+", metavar="ID", type=str.upper)
     selection.add_argument("--all", action="store_true", help="Include existing projects")
     parser.add_argument("--require-ai", action="store_true", help="Use billable OpenAI review of selected evidence")
+    parser.add_argument("--job", type=Path, help="Private reconstruction plan or reviewed report manifest")
+    parser.add_argument("--output", type=Path, help="New directory for the model or report pair")
     args = parser.parse_args()
+    if args.action == "report":
+        if not args.job or not args.output:
+            parser.error("Use report --job FILE --output NEW_DIRECTORY")
+        if any((args.project, args.group, args.count, args.source, args.drawing_only,
+                args.new, args.scans, args.all, args.require_ai)):
+            parser.error("Report accepts only --job and --output")
+        from industrial_report import export
+        print(json.dumps(export(args.job, args.output), indent=2))
+        return 0
+    if args.action == "reconstruct":
+        if not (args.job and args.source and args.output) or any((args.group, args.count, args.drawing_only,
+                args.new, args.scans, args.all, args.require_ai)):
+            parser.error("Use reconstruct --source REVIEW_FOLDER --job PLAN --output NEW_DIRECTORY [--project PATH]")
+        root = project_root(args.project)
+        python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        if python.is_file() and Path(sys.prefix).resolve() != root / ".venv":
+            return subprocess.call([str(python), "-B", str(Path(__file__).resolve()), *sys.argv[1:]])
+        from reconstruct import build
+        print(json.dumps(build(root, args.source, args.job, args.output), indent=2))
+        return 0
+    if args.job or args.output:
+        parser.error("--job and --output apply only to report and reconstruct")
     if args.action in ("prepare", "extract") and (args.new or args.all or args.scans):
         parser.error("Supply exact group names for intake, never a scan selector.")
     if args.action == "extract" and not args.source:

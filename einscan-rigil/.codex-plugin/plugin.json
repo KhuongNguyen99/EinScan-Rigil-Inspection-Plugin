@@ -1,6 +1,6 @@
 {
   "name": "einscan-rigil",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "description": "Run the local EinScan Rigil inspection pipeline, review scan evidence, and validate dimensional reports.",
   "skills": "./skills/",
   "interface": {
