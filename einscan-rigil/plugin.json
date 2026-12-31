@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "einscan-rigil",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Run the local EinScan Rigil inspection pipeline, review scan evidence, and validate dimensional reports.",
   "extensions": {
     "com.openai": {

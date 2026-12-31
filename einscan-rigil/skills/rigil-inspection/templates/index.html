@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-template="rigil-html-v1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dimensional inspection</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2038%2038%22%20width%3D%2234%22%20height%3D%2234%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2238%22%20height%3D%2238%22%20rx%3D%227%22%20fill%3D%22%23102d40%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%222%22%3E%3Cpath%20stroke%3D%22%235de3c5%22%20d%3D%22M12%207v24m7-24v24m7-24v24M7%2012h24M7%2019h24M7%2026h24%22%2F%3E%3Cpath%20stroke%3D%22%23fff%22%20d%3D%22M3%2012V3h9m14%200h9v9M3%2026v9h9m14%200h9v-9%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="style.css"></head>
+<body><div id="screen">
+<header class="top">
+ <div class="brand"><img id="brandLogo" hidden alt=""><div><h1>Dimensional inspection</h1><div id="partTitle" class="setname"></div></div></div>
+ <div class="meta"><span>Inspector<strong id="inspector"></strong></span><span>Date<strong id="date"></strong></span></div>
+  <div class="exports"><button id="export" class="primary" aria-expanded="false" aria-controls="pdfMenu"><span data-icon="download"></span>PDF<span data-icon="down"></span></button>
+ <div id="pdfMenu" class="pop" hidden>
+  <a id="allPdf" href="pdf/Inspection.pdf" download><b>All scans</b><small id="exportCount"></small></a>
+  <a id="scanPdf" href="#" download><b>This scan</b><small id="exportLabel"></small></a>
+ </div></div>
+</header>
+<nav class="bar" aria-label="Report">
+ <button class="plain" id="overview" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 3h16v14H2zM2 8h16M7 8v9M2 12.5h16"/></svg>Summary</button>
+ <div class="pager"><button id="prev" aria-label="Previous scan" data-icon="back"></button><div class="pick"><select id="scan" aria-label="Choose scan"></select><span data-icon="down"></span></div><button id="next" aria-label="Next scan" data-icon="forward"></button></div>
+ <span class="count" id="index"></span>
+
+ <span class="push"></span>
+ <div class="tabs" role="group" aria-label="Evidence"><button data-mode="both" aria-pressed="true">Drawing &amp; scan</button><button data-mode="iso" aria-pressed="false">CAD comparison</button></div>
+ <label class="pick component" id="componentPick" hidden><select id="sheet" aria-label="Assembly or component drawing"></select><span data-icon="down"></span></label>
+ <button id="open3d" class="plain"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 1 18 5.5v9L10 19l-8-4.5v-9ZM2 5.5l8 4.6 8-4.6M10 10v9"/></svg>3D scan</button>
+</nav>
+<main class="workspace">
+ <section class="visual panel">
+  <div class="vbar"><button id="toRows" class="mobileJump">↑ Measurements</button>
+  <button id="isoMeasure" class="plain" hidden disabled aria-pressed="false" aria-controls="isoMeasurePanel" title="Measure between two 3D points">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m2 15 13-13 7 7L9 22Z M6 11l3 3m0-6 2 2m1-5 3 3"/></svg>Measure
+  </button>
+  <div class="view-pager" id="pageNav" role="group" aria-label="Inspection pages">
+    <button id="previousPage" title="Previous page" aria-label="Previous page" data-icon="back"></button>
+    <div class="pick"><select id="pagePick" aria-label="Choose inspection page"></select><span data-icon="down"></span></div>
+    <button id="nextPage" title="Next page" aria-label="Next page" data-icon="forward"></button>
+  </div>
+  <div class="push"></div><div class="zoom"><button id="minus" title="Zoom out" aria-label="Zoom out" data-icon="minus"></button><button id="fit" title="Fit to window">Fit</button><button id="plus" title="Zoom in" aria-label="Zoom in" data-icon="plus"></button></div>
+  <button id="enlarge" aria-label="Expand figure area" title="Expand figure area" data-icon="expand"></button></div>
+  <div id="views" class="both">
+    <div class="boxmap" id="scanView"><div class="viewname" id="scanName">Scan</div><div class="viewport"><div class="stage" id="scanStage"></div></div></div>
+    <div class="boxmap" id="scanPairView" hidden><div class="viewname" id="scanPairName">Scan · End B</div><div class="viewport"><div class="stage" id="scanPairStage"></div></div></div>
+    <div class="boxmap" id="drawingView"><div class="viewname" id="drawingName">Drawing</div><div class="viewport"><div class="stage" id="drawingStage"></div></div></div>
+   </div>
+  <section id="isoPanel" aria-label="Isometric scan and model coverage" hidden>
+    <div class="isoTools">
+     <label class="pick"><select id="isoPose" aria-label="View direction">
+      <option value="iso">Isometric</option><option value="reverse">Reverse isometric</option>
+      <option value="face">Scanned face</option><option value="back">Opposite face</option>
+      <option value="left">Left end</option><option value="right">Right end</option>
+      <option value="top">Top</option><option value="bottom">Bottom</option>
+      <option value="custom" disabled>Free rotation</option>
+     </select><span data-icon="down"></span></label>
+     <button id="isoFlip" class="plain" title="View the opposite side of both parts"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10a8 5 0 1 1 8 5H5m3-3-3 3 3 3"/></svg>Flip</button>
+     <button id="isoReset" class="plain" title="Return to the scanned side in isometric view">Reset</button>
+     <span class="push"></span>
+     <label><input id="isoPin" type="checkbox"> Show tag</label>
+     <label><input id="showCoverage" type="checkbox" checked> CAD coverage</label>
+    </div>
+    <div class="isoPair">
+     <div class="isoPane"><div class="isoName" id="isoScanName">Point cloud</div>
+       <canvas id="isoScan" aria-label="Cleaned scan. Rotate with arrow keys or drag." tabindex="0"></canvas></div>
+     <div class="isoPane"><div class="isoName" id="isoCadName">3D model · STEP</div>
+       <canvas id="isoCad" aria-label="CAD coverage. Select a surface to inspect it." tabindex="0"></canvas></div>
+     <div id="isoLoading" role="status">Loading scan and model…</div>
+    </div>
+    <section id="isoMeasurePanel" aria-label="Point-to-point measurement" hidden>
+     <div class="rulerBar">
+      <span id="isoMeasureHint" role="status"></span>
+      <button id="isoSwap" title="Reverse A and B" disabled>Swap A/B</button>
+      <button id="isoMeasureClear" title="Start a new measurement" disabled>Clear</button>
+     </div>
+     <div class="rulerResult" aria-live="polite" aria-atomic="true">
+      <div class="rulerTotal">
+       <span>3D distance</span>
+       <div><strong id="isoDistance">—</strong> in</div>
+       <span id="isoSource"></span>
+      </div>
+      <table class="rulerXYZ" aria-label="Part coordinates and signed differences in inches">
+       <thead><tr><th scope="col">Point</th><th scope="col">X (in)</th><th scope="col">Y (in)</th><th scope="col">Z (in)</th></tr></thead>
+       <tbody>
+        <tr><th scope="row">A</th><td id="isoAX">—</td><td id="isoAY">—</td><td id="isoAZ">—</td></tr>
+        <tr><th scope="row">B</th><td id="isoBX">—</td><td id="isoBY">—</td><td id="isoBZ">—</td></tr>
+        <tr class="rulerDelta"><th scope="row">B − A</th><td id="isoDX" aria-label="ΔX">—</td><td id="isoDY" aria-label="ΔY">—</td><td id="isoDZ" aria-label="ΔZ">—</td></tr>
+       </tbody>
+      </table>
+     </div>
+    </section>
+    <div id="isoLegend">
+     <div class="isoKey">
+      <span title="Supported by measured points"><i></i>Scanned</span><span title="Interpolated repair points"><i></i>Filled</span><span id="isoNoScan" title="CAD surface without confirmed measurement support"><i></i>No scan confirmed</span><span title="Looking at the back of the same scan points"><i></i>Back of scan points</span>
+      <strong id="isoReadout" aria-live="polite"></strong>
+     </div>
+     <div id="isoHelp"><span id="rearHelp" hidden>Blue shows the same points viewed from behind. </span><span id="isoClickHelp">Click to locate a surface</span> · Drag to rotate · Shift-drag to pan · Scroll to zoom</div>
+     <div id="isoNominal" hidden></div>
+    </div>
+  </section>
+  
+ </section>
+ <section class="panel ledger">
+  <div class="ltitle"><h2>Measurements <span id="num" aria-hidden="true"></span></h2><label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Tag or feature" aria-label="Find tag or feature" autocomplete="off"></label></div>
+  <div class="scope"><div id="filters" aria-label="Filter by callout"></div><span class="units">in / °</span></div>
+  <div id="tablebox"><table class="measure"><thead><tr><th>Tag</th><th>Feature</th><th>Nominal</th><th>Measured</th><th title="Measured minus nominal">Deviation</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" hidden>No matching measurements. <button id="reset">Clear filters</button></div></div>
+  <div id="selection" aria-live="polite"></div>
+  <div class="footnote"><span id="statusLine"></span><button id="toEvidence" class="mobileJump">View evidence ↓</button><span id="starNote"></span></div>
+ </section>
+</main>
+<dialog id="summaryDialog" aria-labelledby="summaryHeading">
+ <header class="dialogbar"><h2 id="summaryHeading">Inspection summary</h2><span class="push"></span><button id="closeSummary" aria-label="Close summary" data-icon="x"></button></header>
+ <div class="summaryBody">
+  <div class="progress" id="totalBar"></div>
+  <div id="totals"></div>
+  <div class="summaryScroll"><table class="measure"><thead id="summaryHead"></thead><tbody id="summaryRows"></tbody></table></div>
+ </div>
+</dialog>
+<dialog id="modal"><div class="dialogbar"><strong id="modalTitle">3D scan</strong><span class="push"></span><button class="plain" id="compare">Compare original</button><button id="reset3d" class="plain">Fit</button><button id="close" aria-label="Close" data-icon="x"></button></div>
+ <div class="orbit"><div id="originalPane" hidden><div>Original</div><canvas id="originalCanvas"></canvas></div><div><div>Cleaned</div><canvas id="cleanCanvas"></canvas></div></div>
+ <div class="footnote">Drag to rotate · Shift-drag to pan · Scroll to zoom</div>
+</dialog>
+<div id="loading" role="status">Opening inspection…</div>
+</div>
+<script src="app.js"></script></body></html>

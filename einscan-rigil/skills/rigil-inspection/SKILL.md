@@ -1,6 +1,6 @@
 ---
 name: rigil-inspection
-description: Prepare wired EinScan Rigil transfers, retrieve native groups, check DXF or PDF drawings with optional CAD, retry missing measurements, validate reports, or summarize saved inspection exceptions.
+description: Prepare wired EinScan Rigil transfers, retrieve native groups, check DXF or PDF drawings with optional CAD, retry missing measurements, render deterministic inspection PDFs, validate reports, or summarize saved inspection exceptions.
 ---
 
 # EinScan Rigil inspection
@@ -49,6 +49,29 @@ The pipeline performs deterministic measurements and recovery. Use the appropria
 - Apply `measurement-recovery` for missing instances and `inspection-review` for the final evidence. Use local, revision-verified plans only. Leave holds active.
 
 Each advisory skill returns a structured decision when invoked for a specific review. Never write those decisions into the engine's cache, approve an inspection, or substitute a chat response for a validation result.
+
+## Deterministic PDF export
+
+Use the [landscape Letter renderer](scripts/report_template.py) for every dimensional report. Do not reconstruct the layout in chat, reuse a prior PDF as a background, or choose different colors, fonts or page sizes. Use the same installed template, PyMuPDF version, fonts, image assets, scan order and saved evidence on repeated exports. Use the recorded inspection date, inspector, revision and units. Never infer missing readings or substitute nominal values.
+
+- A full run or retry generates both the individual and combined PDF files. To rebuild a saved job without remeasuring, use `pdf --all` only when the full saved set is in scope. It refreshes the combined HTML too. Check that the engine supports this template before using it. Never broaden a request for one report to the whole batch.
+- Keep the company name and transparent logo in the job's private `report-assets/company.txt` and `report-assets/logo.png`. Optional `report-assets/parts.json` maps each exact part number plus underscore plus revision to an object with `name` and `reference` (a PNG or JPEG relative to that folder). Use the matching design view. The engine falls back to the original drawing. Do not borrow branding, drawings or feature labels from another job.
+- The plan groups by part, revision, inspection date and inspector. Each group starts with a cover, linked contents and summary. Within each scan, measurements precede the matching drawings and scans. Preserve drawing order and instance suffixes. Check every row link and return link.
+- Highlight the **entire measurement row in yellow** for an explicit callout or any reading outside the supplied limits. Compare before rounding. Keep the orange direction and amount, gauge warnings, holds, missing limits and missing readings distinct. Missing data alone is never a callout. Never describe an unmeasured feature as within limits.
+
+### Separate local rendering
+
+For a separately requested PDF from reviewed saved data, use `python -B "<skill directory>/scripts/report_template.py" report.json output.pdf` with a private JSON input. This does not validate metrology or release held results. Keep any preliminary output explicitly marked as pending review and outside validated exports. Require actual dimensioned drawing and scan panels for final issue. Never fabricate an unavailable panel.
+
+The top-level object accepts `company`, `logo`, `parts` (same map as above) and a nonempty `scans` array. All image paths are PNG or JPEG below the input folder. Each scan supplies `scan_id`, `part_number`, `revision`, `date` (YYYY-MM-DD), `inspector`, `review_state`, `measurements` and `views`. Each measurement supplies `tag`, `feature`, `nominal`, `unit` (in or deg), `measured`, `lower_limit`, `upper_limit` and any `callout`, `reason`, `limit_sensitive` or `summary_group`. Use JSON null for absent values. Each view supplies `title`, ordered `tags`, `drawing`, `scan` and an optional `section` for measurement page grouping. Assign every tag exactly once. The renderer rejects invalid inputs and verifies the saved page plan, links, readings and highlights before replacement.
+
+## Deterministic HTML export
+
+Use the packaged [HTML](templates/index.html), [theme](templates/style.css) and [interaction code](templates/app.js) with the matching local engine. Use the same evidence as the PDF. Do not design a separate web page per part or add tutorial text. The native viewer supplies the drawing, projection, CAD and point-cloud functions. Keep all private assets inside the report output.
+
+- A full run or retry builds the standalone HTML automatically. For a requested refresh of the complete saved set, run `html --all` from the runner. This regenerates the PDF and HTML from saved data without starting a new measurement. Use one refresh command for both formats. Never refresh other jobs implicitly.
+- Use summary counts to jump to exceptions. Keep scan selection, drawing and scan views, tag and feature search, review state, available 3D tools and PDF downloads together. Preserve a yellow callout row during filtering, hover and selection. Only show CAD comparison when a matching model exists.
+- Confirm that `outputs/reports/index.json` declares `rigil-html-v1`. Check the saved report offline, including linked tags, status filters, available CAD and scan tools, and embedded PDF downloads. Keep measurements accessible on a phone. Flag any unavailable evidence and any mismatch between HTML and PDF.
 
 ## Report the outcome
 

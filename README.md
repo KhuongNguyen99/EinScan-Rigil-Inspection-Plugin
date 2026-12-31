@@ -79,6 +79,16 @@ The runner passes `--no-ai` to the inspection pipeline by default. An offline ba
 
 The companion skills produce advisory decisions from supplied evidence. The engine retains control of numeric results, holds and tolerances. Revision-specific geometry and approved mappings remain in the local engine.
 
+## Reference PDF layout
+
+Use the [report workflow and input contract](einscan-rigil/skills/rigil-inspection/SKILL.md#deterministic-pdf-export) with the [template](einscan-rigil/skills/rigil-inspection/scripts/report_template.py). The format includes a landscape Letter cover, linked contents, an inspection summary, measurements with full-width yellow callouts and linked drawing and scan panels. The engine and standalone renderer use the same layout. The engine needs the matching PDF adapter for native geometry and export validation.
+
+Use Python 3.11 and PyMuPDF 1.27.2.3. Windows uses the locally installed Segoe UI, Calibri and Arial families. Hosts missing those fonts use Helvetica. Identical output bytes require the same renderer, dependencies, fonts, inputs, order and images. A synthetic example is available as `example()` in [the report tests](tests/test_report.py). Keep all actual job JSON, logos, reference images and generated reports outside this repository.
+
+## Standalone HTML reference
+
+The [viewer templates](einscan-rigil/skills/rigil-inspection/templates) define the HTML structure, responsive theme and navigation. They work with the matching local viewer modules and portable exporter. Use the [workflow](einscan-rigil/skills/rigil-inspection/SKILL.md#deterministic-html-export) to render a complete report. The template folder alone contains no inspection data. The standalone file includes local evidence, CAD where available and the job PDFs. Keep it private.
+
 ## Verify the package
 
 Run `python -B -m unittest discover -s tests` from this directory. Tests use synthetic data and require no scanner, API key or project files. For a live check, use a copy of the inspection project with a separate output directory and run the offline workflow above.

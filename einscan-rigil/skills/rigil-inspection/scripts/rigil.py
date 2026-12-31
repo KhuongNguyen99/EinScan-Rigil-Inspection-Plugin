@@ -136,6 +136,8 @@ def select(items, args):
         if unknown:
             raise ValueError("Unknown scan IDs: " + ", ".join(sorted(unknown)))
         chosen = list(dict.fromkeys(args.scans))
+    elif args.action in ("pdf", "html") and args.all:
+        chosen = [sid for sid, row in items.items() if row["state"] == "saved"]
     elif args.new or (args.action == "run" and not args.all):
         chosen = [sid for sid, row in items.items() if row["state"] == "new"]
     elif args.action == "summary" and not args.all:
@@ -163,6 +165,14 @@ def summary(out, sid):
                 outside_limits=outside, without_both_limits=unlimited,
                 review=record["review_state"], held_repairs=len(audit["held_repairs"]),
                 pdf=f"reports/pdf/{sid}.pdf")
+
+
+def verify_ui(folder):
+    templates = Path(__file__).resolve().parent.parent / "templates"
+    for name in ("index.html", "style.css", "app.js"):
+        source = (templates / name).read_text(encoding="utf-8")
+        if not (folder / name).is_file() or source != (folder / name).read_text(encoding="utf-8"):
+            raise ValueError("Install the matching HTML viewer before using this report: " + name)
 
 
 def execute(root, args):
@@ -193,6 +203,17 @@ def execute(root, args):
         command = [sys.executable, "-B", str(root / "run.py"), action, *options, "--scans", *ids]
         subprocess.run(command, cwd=root, check=True)
 
+    if args.action in ("pdf", "html"):
+        # The engine rebuilds the entire publication. Never widen a partial selection.
+        saved = read(out / "measurements/all.json")["scans"]
+        if not args.all or set(ids) != {s["scan_id"] for s in saved}:
+            raise ValueError("Report refresh requires the complete, unchanged saved set and --all.")
+        from pipeline import pdf_report
+        template = getattr(pdf_report, "template", None)
+        if not template or Path(template.__file__).read_text(encoding="utf-8") != Path(__file__).with_name("report_template.py").read_text(encoding="utf-8"):
+            raise ValueError("Install the matching PDF adapter and template in this project before refresh.")
+        verify_ui(root / "pipeline/viewer")
+        invoke("portable" if args.action == "html" else "pdf", "--no-ai")
     if args.action in ("run", "retry"):
         refs, rejected = intake.drawings(root)
         if not refs:
@@ -244,6 +265,11 @@ def execute(root, args):
         current = inventory(root)
         if any(current[s]["state"] != "saved" or current[s]["uuid"] != items[s]["uuid"] for s in ids):
             raise ValueError("Source, references or report changed. Check status before using these results.")
+        if (root / "pipeline/viewer").is_dir():
+            verify_ui(root / "pipeline/viewer")
+            manifest = read(out / "reports/index.json")
+            if manifest.get("template") != "rigil-html-v1":
+                raise ValueError("Report uses an older HTML template. Refresh the saved job.")
         print("Report validation succeeded for the selected scans. Review dimensional exceptions separately.")
     for sid in ids:
         print(json.dumps(summary(out, sid)))
@@ -255,7 +281,7 @@ def execute(root, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=["prepare", "extract", "status", "run", "validate", "summary", "retry"])
+    parser.add_argument("action", choices=["prepare", "extract", "status", "run", "validate", "summary", "retry", "pdf", "html"])
     parser.add_argument("--group", action="append", default=[], help="One exact device group name. Repeat for multiple groups.")
     parser.add_argument("--count", action="append", default=[], type=int, help="Project count observed in EXScan, once per group in order")
     parser.add_argument("--source", type=Path, help="Parent of the finished full-group exports from EXScan")
@@ -281,6 +307,8 @@ def main():
         parser.error("Expected a scan ID such as S900")
     if args.new and args.action not in ("status", "run"):
         parser.error("--new applies to status or run")
+    if args.action in ("pdf", "html") and not args.all:
+        parser.error("Use pdf --all or html --all only to refresh the complete saved report set.")
     if args.action == "retry" and not (args.scans or args.all):
         parser.error("Select saved scans with --scans or --all for retry")
     if args.require_ai and args.action not in ("run", "retry"):

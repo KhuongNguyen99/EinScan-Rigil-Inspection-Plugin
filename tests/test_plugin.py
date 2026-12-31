@@ -48,10 +48,21 @@ class Package(unittest.TestCase):
             self.assertIn("name: " + file.parent.name + "\n", header)
             self.assertIn("description: ", header)
 
+    def test_html_template(self):
+        folder = SCRIPT.parent.parent / "templates"
+        rigil.verify_ui(folder)
+        html = (folder / "index.html").read_text(encoding="utf-8")
+        self.assertIn('data-template="rigil-html-v1"', html)
+        self.assertIn('id="summaryDialog"', html)
+        self.assertIn('id="inspector"></strong>', html)
+        self.assertIn('--flag:#ffee83', (folder / "style.css").read_text(encoding="utf-8"))
+        with TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+            rigil.verify_ui(Path(tmp))
+
     def test_private_files_excluded(self):
         for file in PLUGIN.rglob("*"):
             if file.is_file() and "__pycache__" not in file.parts:
-                self.assertIn(file.name, {"plugin.json", "openai.yaml", "SKILL.md", "rigil.py", "usb_group.py", "drawing_review.py", "intake.py"})
+                self.assertIn(file.name, {"plugin.json", "openai.yaml", "SKILL.md", "rigil.py", "usb_group.py", "drawing_review.py", "intake.py", "report_template.py", "index.html", "app.js", "style.css"})
 
 
 class Workflow(unittest.TestCase):
